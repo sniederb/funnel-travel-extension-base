@@ -41,7 +41,7 @@ public class SingleSegment implements Serializable {
     private String rateCurrency;
     private BigDecimal rate;
     private RateTimeUnit rateTimeUnit;
-    private Integer co2KiloPerPax;
+    private Integer co2KiloTotal;
 
     public UUID getUuid() {
         return uuid;
@@ -391,11 +391,17 @@ public class SingleSegment implements Serializable {
         this.upgrades = upgrades;
     }
 
-    public Integer getCo2KiloPerPax() {
-        return co2KiloPerPax;
+    /**
+     * Get the total CO2 emissions for this travel service, in kg. For a hotel, this will cover all passengers and the entire duration. For
+     * a rental car, the value is a baseline derived from ACRISS.
+     *
+     * @return
+     */
+    public Integer getCo2KiloTotal() {
+        return co2KiloTotal;
     }
 
-    public void setCo2KiloPerPax(final Integer co2KiloPerPax) {
-        this.co2KiloPerPax = co2KiloPerPax;
+    public void setCo2KiloTotal(final Integer co2KiloTotal) {
+        this.co2KiloTotal = co2KiloTotal;
     }
 }
