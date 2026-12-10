@@ -155,12 +155,18 @@ public class SettingItem {
     }
 
     /**
-     * Beware: this will be null if {@link #setOptions(Map)} was never called
+     * Beware: this will return null if {@link #setOptions(Map)} was never called
      */
     public Map<Object, String> getOptions() {
         return options;
     }
 
+    /**
+     * The funnel.travel UI will keep the iteration order of the provided map, with <strong>one exception:</strong> if the keys are
+     * numerical, default ECMAScript behavior will iterate in ascending numerical order, even if the keys are passed on as strings.
+     *
+     * @param options
+     */
     public void setOptions(final Map<Object, String> options) {
         this.options = options;
     }
