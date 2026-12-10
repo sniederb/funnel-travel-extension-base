@@ -3,7 +3,7 @@
  */
 package ch.want.funnel.extension;
 
-import java.util.SortedMap;
+import java.util.Map;
 import java.util.UUID;
 
 import ch.want.funnel.extension.model.ExtensionRuletype;
@@ -65,7 +65,7 @@ public class SettingItem {
     private boolean mandatory;
     private Object defaultValue;
     private SettingItemInheritance inheritance = SettingItemInheritance.ACCOUNT_ONLY;
-    private SortedMap<Object, String> options;
+    private Map<Object, String> options;
 
     public SettingItem() {
         // default bean c'tor for Jackson
@@ -154,13 +154,13 @@ public class SettingItem {
     }
 
     /**
-     * Beware: this will be null if {@link #setOptions(SortedMap)} was never called
+     * Beware: this will be null if {@link #setOptions(Map)} was never called
      */
-    public SortedMap<Object, String> getOptions() {
+    public Map<Object, String> getOptions() {
         return options;
     }
 
-    public void setOptions(final SortedMap<Object, String> options) {
+    public void setOptions(final Map<Object, String> options) {
         this.options = options;
     }
 }
