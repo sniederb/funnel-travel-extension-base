@@ -7,6 +7,9 @@ import java.util.Map;
 import java.util.SortedMap;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
+
 import ch.want.funnel.extension.model.ExtensionRuletype;
 import ch.want.funnel.extension.model.TripEvent;
 
@@ -167,11 +170,13 @@ public class SettingItem {
      *
      * @param options
      */
+    @JsonSetter
     public void setOptions(final Map<Object, String> options) {
         this.options = options;
     }
 
     @Deprecated
+    @JsonIgnore
     public void setOptions(final SortedMap<Object, String> options) {
         this.options = options;
     }
