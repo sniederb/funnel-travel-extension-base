@@ -4,6 +4,7 @@
 package ch.want.funnel.extension;
 
 import java.util.Map;
+import java.util.SortedMap;
 import java.util.UUID;
 
 import ch.want.funnel.extension.model.ExtensionRuletype;
@@ -161,6 +162,11 @@ public class SettingItem {
     }
 
     public void setOptions(final Map<Object, String> options) {
+        this.options = options;
+    }
+
+    @Deprecated
+    public void setOptions(final SortedMap<Object, String> options) {
         this.options = options;
     }
 }
