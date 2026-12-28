@@ -20,6 +20,7 @@ import org.apache.http.Header;
 import org.apache.http.HttpRequest;
 import org.apache.http.ParseException;
 import org.apache.http.client.methods.HttpEntityEnclosingRequestBase;
+import org.apache.http.client.methods.HttpUriRequest;
 import org.apache.http.util.EntityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,6 +40,10 @@ public class WireLogImpl implements WireLog {
     @Override
     public void addWire(final HttpRequest httpRequest, final Header[] responseHeaders, final String responsePayload) {
         final Map<String, String> requestHeaders = getHeaders(httpRequest.getAllHeaders());
+        if (httpRequest instanceof final HttpUriRequest requestWithUri) {
+            requestHeaders.put("Host", requestWithUri.getURI().getHost());
+            requestHeaders.put("Path", requestWithUri.getURI().getPath());
+        }
         String requestPayload = null;
         if (httpRequest instanceof final HttpEntityEnclosingRequestBase requestWithEntity) {
             try {
