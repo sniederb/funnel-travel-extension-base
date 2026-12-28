@@ -2,6 +2,7 @@ package ch.want.funnel.extension.util.wirelog;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -15,10 +16,8 @@ import jakarta.xml.soap.MimeHeader;
 import jakarta.xml.soap.MimeHeaders;
 import jakarta.xml.soap.SOAPMessage;
 
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpMessage;
+import org.apache.http.Header;
 import org.apache.http.HttpRequest;
-import org.apache.http.HttpResponse;
 import org.apache.http.ParseException;
 import org.apache.http.client.methods.HttpEntityEnclosingRequestBase;
 import org.apache.http.util.EntityUtils;
@@ -31,25 +30,31 @@ public class WireLogImpl implements WireLog {
     private final StringBuilder wireLog = new StringBuilder();
 
     @Override
-    public void addWire(final HttpRequest request, final HttpResponse response) {
-        // Apache HTTP 4
-        addWireLogBreak();
-        Map<String, String> headers = getHeaders(request);
-        String payload = null;
-        if (request instanceof final HttpEntityEnclosingRequestBase requestWithEntity) {
-            payload = getString(requestWithEntity.getEntity());
-        }
-        addWireLog(payload, headers, Direction.SENDING);
-        headers = getHeaders(response);
-        payload = getString(response.getEntity());
-        addWireLog(payload, headers, Direction.RECEVING);
+    public void addWire(final Map<String, String> requestHeaders, final String requestPayload, final Map<String, String> responseHeaders,
+            final String responsePayload) {
+        addWireLog(requestPayload, requestHeaders, Direction.SENDING);
+        addWireLog(responsePayload, responseHeaders, Direction.RECEVING);
     }
 
     @Override
-    public void addWire(final SOAPMessage request, final SOAPMessage response) {
-        addWireLogBreak();
-        addWire(request, Direction.SENDING);
-        addWire(response, Direction.RECEVING);
+    public void addWire(final HttpRequest httpRequest, final Header[] responseHeaders, final String responsePayload) {
+        final Map<String, String> requestHeaders = getHeaders(httpRequest.getAllHeaders());
+        String requestPayload = null;
+        if (httpRequest instanceof final HttpEntityEnclosingRequestBase requestWithEntity) {
+            try {
+                requestPayload = EntityUtils.toString(requestWithEntity.getEntity());
+            } catch (ParseException | IOException e) {
+                requestPayload = "Failed to read HTTP payload, exception was: " + e.getMessage();
+            }
+        }
+        final Map<String, String> responseHeadersMap = getHeaders(responseHeaders);
+        addWire(requestHeaders, requestPayload, responseHeadersMap, responsePayload);
+    }
+
+    @Override
+    public void addWire(final URI uri, final SOAPMessage request, final SOAPMessage response) {
+        addWire(uri, request, Direction.SENDING);
+        addWire(null, response, Direction.RECEVING);
     }
 
     @Override
@@ -59,27 +64,13 @@ public class WireLogImpl implements WireLog {
             .filter(s -> !s.isEmpty());
     }
 
-    private final Map<String, String> getHeaders(final HttpMessage httpMessage) {
+    private void addWire(final URI uri, final SOAPMessage soapMessage, final Direction direction) {
+        addWireLogBreak();
         final Map<String, String> headers = new HashMap<>();
-        Arrays.stream(httpMessage.getAllHeaders())
-            .forEach(h -> headers.put(h.getName(), h.getValue()));
-        return headers;
-    }
-
-    private String getString(final HttpEntity entity) {
-        if (entity == null) {
-            return null;
+        if (uri != null) {
+            headers.put("Host", uri.getHost());
+            headers.put("Path", uri.getPath());
         }
-        try {
-            return EntityUtils.toString(entity);
-        } catch (ParseException | IOException e) {
-            LOG.warn(e.getMessage(), e);
-            return "Failed to read HTTP payload, exception was: " + e.getMessage();
-        }
-    }
-
-    private void addWire(final SOAPMessage soapMessage, final Direction direction) {
-        final Map<String, String> headers = new HashMap<>();
         final MimeHeaders mimeHeaders = soapMessage.getMimeHeaders();
         if (mimeHeaders != null) {
             for (final Iterator<MimeHeader> iterator = mimeHeaders.getAllHeaders(); iterator.hasNext();) {
@@ -102,6 +93,7 @@ public class WireLogImpl implements WireLog {
 
     private void addWireLogBreak() {
         addWireLog(ZonedDateTime.now(ZoneOffset.UTC).toString(), " ------------------");
+        addWireLog("");
     }
 
     private void addWireLog(final String payload, final Map<String, String> headers, final Direction direction) {
@@ -118,6 +110,13 @@ public class WireLogImpl implements WireLog {
         final StringBuilder line = new StringBuilder();
         Arrays.stream(lineParts).forEach(line::append);
         wireLog.append(obfuscate(line.toString())).append("\n");
+    }
+
+    private final Map<String, String> getHeaders(final Header[] headers) {
+        final Map<String, String> result = new HashMap<>();
+        Arrays.stream(headers)
+            .forEach(h -> result.put(h.getName(), h.getValue()));
+        return result;
     }
 
     /**
