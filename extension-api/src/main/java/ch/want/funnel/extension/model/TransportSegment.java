@@ -190,6 +190,12 @@ public class TransportSegment implements Serializable, Comparable<TransportSegme
         this.reservationlocator = reservationlocator;
     }
 
+    /**
+     * Get EMD documents which are assigned to this and only this segment. Multi-segment EMDs are listed in
+     * {@link TravelService#getTransportDocuments()}
+     *
+     * @return
+     */
     public List<TransportDocument> getAuxiliaries() {
         return auxiliaries;
     }

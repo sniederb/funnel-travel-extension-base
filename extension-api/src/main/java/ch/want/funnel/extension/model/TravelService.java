@@ -1,6 +1,3 @@
-/*
- * Created on 26 Apr 2018
- */
 package ch.want.funnel.extension.model;
 
 import java.io.Serializable;
@@ -91,8 +88,8 @@ public class TravelService implements Serializable {
     }
 
     /**
-     * Get the provider name as delivered from the source system. From a GDS, this will typically be a
-     * two- or three-letter GDS code (airline, hotel chain)
+     * Get the provider name as delivered from the source system. From a GDS, this will typically be a two- or three-letter GDS code
+     * (airline, hotel chain).
      */
     public String getProviderSourcename() {
         return providerSourcename;
@@ -132,8 +129,8 @@ public class TravelService implements Serializable {
     }
 
     /**
-     * The reference number of this service at the source, e.g. a hotel confirmation number. For
-     * references in one or multiple booking platforms, use {@link TravelServiceReference}
+     * The reference number of this service at the source, e.g. a hotel confirmation number. For references in one or multiple booking
+     * platforms, use {@link TravelServiceReference}
      */
     public String getReferenceNumber() {
         return referenceNumber;
@@ -149,8 +146,8 @@ public class TravelService implements Serializable {
     }
 
     /**
-     * The {@code sourceInternalReferenceNumber} reflects the ID for this service internal to the source system.
-     * This is often a UUID or a lengthy hash-type string, but might also be identical to {@link #getReferenceNumber()}
+     * The {@code sourceInternalReferenceNumber} reflects the ID for this service internal to the source system. This is often a UUID or a
+     * lengthy hash-type string, but might also be identical to {@link #getReferenceNumber()}
      */
     public String getSourceInternalReferenceNumber() {
         return sourceInternalReferenceNumber;
@@ -224,7 +221,8 @@ public class TravelService implements Serializable {
 
     /**
      * Get list of {@link TransportDocument}, sorted by {@link TransportDocument#getTransportDocumentType()},
-     * {@link TransportDocument#getReferenceNumber()} and {@link TransportDocument#getDescription()}.
+     * {@link TransportDocument#getReferenceNumber()} and {@link TransportDocument#getDescription()}. Note that the returned collection does
+     * <strong>not</strong> contain single-segment associated EMD-As. these are available via {@link TransportSegment#getAuxiliaries()}
      *
      * @return
      */
@@ -353,8 +351,7 @@ public class TravelService implements Serializable {
     }
 
     /**
-     * Get custom field values on service-level. Note that there might be further custom
-     * field values on the parent booking and/or trip.
+     * Get custom field values on service-level. Note that there might be further custom field values on the parent booking and/or trip.
      */
     public List<CustomFieldValue> getCustomfieldValues() {
         return customfieldValues;
@@ -365,9 +362,8 @@ public class TravelService implements Serializable {
     }
 
     /**
-     * Get the travelers assigned to this service. This collection might be empty, in
-     * which case all travelers are to be considered 'assigned'. Note that the collection items might
-     * <strong>not have object identity</strong> with {@link Booking#getParticipants()}
+     * Get the travelers assigned to this service. This collection might be empty, in which case all travelers are to be considered
+     * 'assigned'. Note that the collection items might <strong>not have object identity</strong> with {@link Booking#getParticipants()}
      */
     public List<Traveler> getAssignedTravelers() {
         return assignedTravelers;
