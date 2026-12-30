@@ -22,6 +22,25 @@
 			<artifactId>jackson-databind</artifactId>
 			<version>${jackson.version}</version>
 		</dependency>
+		<!-- Logging -->
+		<dependency>
+	        <groupId>org.slf4j</groupId>
+	        <artifactId>slf4j-api</artifactId>
+	        <version>1.7.25</version>
+	    </dependency>
+	    <dependency>
+	        <groupId>org.slf4j</groupId>
+	        <artifactId>jcl-over-slf4j</artifactId>
+	        <version>1.7.25</version>
+	        <scope>test</scope>
+	    </dependency>
+	    <dependency>
+    		<groupId>ch.qos.logback</groupId>
+   			<artifactId>logback-classic</artifactId>
+    		<version>1.2.3</version>
+    		<scope>test</scope>
+		</dependency>
+
 		<!-- Test dependencies -->
 		<dependency>
 		    <groupId>com.fasterxml.jackson.datatype</groupId>
@@ -46,7 +65,7 @@
 	        <artifactId>hamcrest</artifactId>
 	        <version>2.2</version>
 	        <scope>test</scope>
-	      </dependency>
+	    </dependency>
 		<dependency>
 			<groupId>org.junit.jupiter</groupId>
 			<artifactId>junit-jupiter-engine</artifactId>

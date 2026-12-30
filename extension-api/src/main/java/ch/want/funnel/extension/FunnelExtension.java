@@ -7,6 +7,7 @@ import java.net.URL;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Interface for the main implemenation of a funnel extension. Be sure to register the implementation class by putting
@@ -85,4 +86,8 @@ public interface FunnelExtension {
      * @return One of 'image/jpeg', 'image/gif' or 'image/png'
      */
     String getLogoMime();
+
+    default Optional<String> getWireLog() {
+        return Optional.empty();
+    }
 }
