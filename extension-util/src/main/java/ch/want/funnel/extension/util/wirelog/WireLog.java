@@ -6,12 +6,14 @@ import java.util.Optional;
 
 import jakarta.xml.soap.SOAPMessage;
 
-import org.apache.http.Header;
 import org.apache.http.HttpRequest;
+import org.apache.http.HttpResponse;
 
 public interface WireLog {
 
     /**
+     * Log headers and payload. The caller should ensure that the {@code requestHeaders} includes information on method, path, query and
+     * protocol. The caller should ensure that the {@code responseHeaders} contains information on the HTTP return status.
      *
      * @param requestHeaders
      *            Must not be null
@@ -31,7 +33,7 @@ public interface WireLog {
      * @param responseHeaders
      * @param responsePayload
      */
-    void addWire(HttpRequest httpRequest, Header[] responseHeaders, String responsePayload);
+    void addWire(HttpRequest httpRequest, HttpResponse httpResponse, String responsePayload);
 
     void addWire(URI uri, SOAPMessage request, SOAPMessage response);
 

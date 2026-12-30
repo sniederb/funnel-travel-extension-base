@@ -7,17 +7,21 @@ import java.nio.charset.StandardCharsets;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import jakarta.xml.soap.MimeHeader;
 import jakarta.xml.soap.MimeHeaders;
 import jakarta.xml.soap.SOAPMessage;
 
-import org.apache.http.Header;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.http.HttpMessage;
 import org.apache.http.HttpRequest;
+import org.apache.http.HttpResponse;
 import org.apache.http.ParseException;
 import org.apache.http.client.methods.HttpEntityEnclosingRequestBase;
 import org.apache.http.client.methods.HttpUriRequest;
@@ -31,19 +35,8 @@ public class WireLogImpl implements WireLog {
     private final StringBuilder wireLog = new StringBuilder();
 
     @Override
-    public void addWire(final Map<String, String> requestHeaders, final String requestPayload, final Map<String, String> responseHeaders,
-            final String responsePayload) {
-        addWireLog(requestPayload, requestHeaders, Direction.SENDING);
-        addWireLog(responsePayload, responseHeaders, Direction.RECEVING);
-    }
-
-    @Override
-    public void addWire(final HttpRequest httpRequest, final Header[] responseHeaders, final String responsePayload) {
-        final Map<String, String> requestHeaders = getHeaders(httpRequest.getAllHeaders());
-        if (httpRequest instanceof final HttpUriRequest requestWithUri) {
-            requestHeaders.put("Host", requestWithUri.getURI().getHost());
-            requestHeaders.put("Path", requestWithUri.getURI().getPath());
-        }
+    public void addWire(final HttpRequest httpRequest, final HttpResponse httpResponse, final String responsePayload) {
+        final Map<String, String> requestHeaders = getHeaders(httpRequest);
         String requestPayload = null;
         if (httpRequest instanceof final HttpEntityEnclosingRequestBase requestWithEntity) {
             try {
@@ -52,8 +45,15 @@ public class WireLogImpl implements WireLog {
                 requestPayload = "Failed to read HTTP payload, exception was: " + e.getMessage();
             }
         }
-        final Map<String, String> responseHeadersMap = getHeaders(responseHeaders);
+        final Map<String, String> responseHeadersMap = getHeaders(httpResponse);
         addWire(requestHeaders, requestPayload, responseHeadersMap, responsePayload);
+    }
+
+    @Override
+    public void addWire(final Map<String, String> requestHeaders, final String requestPayload, final Map<String, String> responseHeaders,
+            final String responsePayload) {
+        addWireLog(requestPayload, requestHeaders, Direction.SENDING);
+        addWireLog(responsePayload, responseHeaders, Direction.RECEVING);
     }
 
     @Override
@@ -71,10 +71,13 @@ public class WireLogImpl implements WireLog {
 
     private void addWire(final URI uri, final SOAPMessage soapMessage, final Direction direction) {
         addWireLogBreak();
-        final Map<String, String> headers = new HashMap<>();
+        final Map<String, String> headers = new LinkedHashMap<>();
         if (uri != null) {
+            final String resource = Stream.of(uri.getPath(), uri.getQuery())
+                .filter(StringUtils::isNotBlank)
+                .collect(Collectors.joining("?"));
+            headers.put("Request", "POST %s".formatted(resource));
             headers.put("Host", uri.getHost());
-            headers.put("Path", uri.getPath());
         }
         final MimeHeaders mimeHeaders = soapMessage.getMimeHeaders();
         if (mimeHeaders != null) {
@@ -97,17 +100,19 @@ public class WireLogImpl implements WireLog {
     }
 
     private void addWireLogBreak() {
-        addWireLog(ZonedDateTime.now(ZoneOffset.UTC).toString(), " ------------------");
+        addWireLog(ZonedDateTime.now(ZoneOffset.UTC).toString(), " ------------------------------------");
         addWireLog("");
     }
 
     private void addWireLog(final String payload, final Map<String, String> headers, final Direction direction) {
+        addWireLogBreak();
         if (headers != null) {
             headers.entrySet().forEach(e -> addWireLog(direction.prefix, " ", e.getKey(), ": ", e.getValue()));
         }
         if (payload != null) {
             addWireLog("");
             addWireLog(payload);
+            addWireLog("");
         }
     }
 
@@ -117,15 +122,25 @@ public class WireLogImpl implements WireLog {
         wireLog.append(obfuscate(line.toString())).append("\n");
     }
 
-    private final Map<String, String> getHeaders(final Header[] headers) {
-        final Map<String, String> result = new HashMap<>();
-        Arrays.stream(headers)
+    private final Map<String, String> getHeaders(final HttpMessage httpMessage) {
+        final Map<String, String> result = new LinkedHashMap<>();
+        if (httpMessage instanceof final HttpUriRequest requestWithUri) {
+            final String resource = Stream.of(requestWithUri.getURI().getPath(), requestWithUri.getURI().getQuery())
+                .filter(StringUtils::isNotBlank)
+                .collect(Collectors.joining("?"));
+            result.put("Request", "%s %s %s".formatted(requestWithUri.getMethod(), resource, requestWithUri.getProtocolVersion()));
+            result.put("Host", requestWithUri.getURI().getHost());
+        } else if (httpMessage instanceof final HttpResponse httpResponse) {
+            result.put("Response", "%s %s %s".formatted(httpResponse.getProtocolVersion(), httpResponse.getStatusLine().getStatusCode(),
+                httpResponse.getStatusLine().getReasonPhrase()));
+        }
+        Arrays.stream(httpMessage.getAllHeaders())
             .forEach(h -> result.put(h.getName(), h.getValue()));
         return result;
     }
 
     /**
-     * This is a performance-critical method, thus regexps are not used. Replaces
+     * This method replaces
      *
      * <pre>
      * >> "client_id=gtp_ro&client_secret=216cc84e-a4ba-46f3-ad0b-dc74f34efb8b&grant_type=password..."
