@@ -6,9 +6,6 @@ import java.util.Optional;
 
 import jakarta.xml.soap.SOAPMessage;
 
-import org.apache.http.HttpRequest;
-import org.apache.http.HttpResponse;
-
 public interface WireLog {
 
     /**
@@ -33,7 +30,9 @@ public interface WireLog {
      * @param responseHeaders
      * @param responsePayload
      */
-    void addWire(HttpRequest httpRequest, HttpResponse httpResponse, String responsePayload);
+    void addWire(org.apache.http.HttpRequest httpRequest, org.apache.http.HttpResponse httpResponse, String responsePayload);
+
+    void addWire(org.apache.hc.core5.http.HttpRequest httpRequest, org.apache.hc.core5.http.HttpResponse httpResponse, String responsePayload);
 
     void addWire(URI uri, SOAPMessage request, SOAPMessage response);
 

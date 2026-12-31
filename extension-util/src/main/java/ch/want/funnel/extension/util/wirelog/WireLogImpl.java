@@ -3,12 +3,14 @@ package ch.want.funnel.extension.util.wirelog;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -33,6 +35,15 @@ public class WireLogImpl implements WireLog {
 
     private static final Logger LOG = LoggerFactory.getLogger(WireLogImpl.class);
     private final StringBuilder wireLog = new StringBuilder();
+    private final List<String> obfuscateHeaders;
+
+    public WireLogImpl(final String... obfuscateHeaders) {
+        if ((obfuscateHeaders == null) || (obfuscateHeaders.length == 0)) {
+            this.obfuscateHeaders = List.of("Authorization");
+        } else {
+            this.obfuscateHeaders = Arrays.asList(obfuscateHeaders);
+        }
+    }
 
     @Override
     public void addWire(final HttpRequest httpRequest, final HttpResponse httpResponse, final String responsePayload) {
@@ -47,6 +58,23 @@ public class WireLogImpl implements WireLog {
         }
         final Map<String, String> responseHeadersMap = getHeaders(httpResponse);
         addWire(requestHeaders, requestPayload, responseHeadersMap, responsePayload);
+    }
+
+    @Override
+    public void addWire(final org.apache.hc.core5.http.HttpRequest httpRequest, final org.apache.hc.core5.http.HttpResponse httpResponse,
+            final String responsePayload) {
+        final Map<String, String> requestHeaders = getHeaders(httpRequest);
+        String requestPayload = null;
+        if (httpRequest instanceof final org.apache.hc.core5.http.HttpEntityContainer requestWithEntity) {
+            try {
+                requestPayload = org.apache.hc.core5.http.io.entity.EntityUtils.toString(requestWithEntity.getEntity());
+            } catch (org.apache.hc.core5.http.ParseException | IOException e) {
+                requestPayload = "Failed to read HTTP payload, exception was: " + e.getMessage();
+            }
+        }
+        final Map<String, String> responseHeadersMap = getHeaders(httpResponse);
+        addWireLog(requestPayload, requestHeaders, Direction.SENDING);
+        addWireLog(responsePayload, responseHeadersMap, Direction.RECEVING);
     }
 
     @Override
@@ -70,7 +98,6 @@ public class WireLogImpl implements WireLog {
     }
 
     private void addWire(final URI uri, final SOAPMessage soapMessage, final Direction direction) {
-        addWireLogBreak();
         final Map<String, String> headers = new LinkedHashMap<>();
         if (uri != null) {
             final String resource = Stream.of(uri.getPath(), uri.getQuery())
@@ -139,6 +166,26 @@ public class WireLogImpl implements WireLog {
         return result;
     }
 
+    private final Map<String, String> getHeaders(final org.apache.hc.core5.http.HttpMessage httpMessage) {
+        final Map<String, String> result = new LinkedHashMap<>();
+        try {
+            if (httpMessage instanceof final org.apache.hc.core5.http.HttpRequest requestWithUri) {
+                final String resource = Stream.of(requestWithUri.getUri().getPath(), requestWithUri.getUri().getQuery())
+                    .filter(StringUtils::isNotBlank)
+                    .collect(Collectors.joining("?"));
+                result.put("Request", "%s %s %s".formatted(requestWithUri.getMethod(), resource, requestWithUri.getVersion()));
+                result.put("Host", requestWithUri.getUri().getHost());
+            } else if (httpMessage instanceof final org.apache.hc.core5.http.HttpResponse httpResponse) {
+                result.put("Response", "%s %d %s".formatted(httpResponse.getVersion(), httpResponse.getCode(), httpResponse.getReasonPhrase()));
+            }
+        } catch (final URISyntaxException ex) {
+            // no-op
+        }
+        Arrays.stream(httpMessage.getHeaders())
+            .forEach(h -> result.put(h.getName(), h.getValue()));
+        return result;
+    }
+
     /**
      * This method replaces
      *
@@ -152,9 +199,11 @@ public class WireLogImpl implements WireLog {
         if (s == null) {
             return null;
         }
-        final int authHeaderIndex = s.indexOf("Authorization");
-        if (authHeaderIndex >= 0) {
-            return s.substring(0, authHeaderIndex) + "Authorization: xxxxxxxxxxx\"" + System.lineSeparator();
+        for (final String headerName : obfuscateHeaders) {
+            final int authHeaderIndex = StringUtils.indexOfIgnoreCase(s, headerName);
+            if (authHeaderIndex >= 0) {
+                return s.substring(0, authHeaderIndex) + headerName + ": xxxxxxxxxxx\"" + System.lineSeparator();
+            }
         }
         final int secretIndex = s.indexOf("client_secret");
         if (secretIndex >= 0) {

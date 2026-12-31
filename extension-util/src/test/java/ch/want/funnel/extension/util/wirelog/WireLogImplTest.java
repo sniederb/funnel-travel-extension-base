@@ -45,7 +45,7 @@ class WireLogImplTest {
         Mockito.when(response.getAllHeaders()).thenReturn(new Header[] { new BasicHeader("Signature", "foobar") });
         final StatusLine statusLine = new BasicStatusLine(HttpVersion.HTTP_1_1, HttpStatus.SC_OK, "");
         Mockito.when(response.getStatusLine()).thenReturn(statusLine);
-        final WireLog testee = new WireLogImpl();
+        final WireLog testee = new WireLogImpl(HttpHeaders.AUTHORIZATION);
         // act
         testee.addWire(httpPost, response, "<response>Great!</response>");
         // assert
