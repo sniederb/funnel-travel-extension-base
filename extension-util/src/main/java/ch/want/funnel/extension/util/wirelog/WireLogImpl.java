@@ -37,9 +37,13 @@ public class WireLogImpl implements WireLog {
     private final StringBuilder wireLog = new StringBuilder();
     private final List<String> obfuscateHeaders;
 
+    public WireLogImpl() {
+        this(org.apache.http.HttpHeaders.AUTHORIZATION);
+    }
+
     public WireLogImpl(final String... obfuscateHeaders) {
         if ((obfuscateHeaders == null) || (obfuscateHeaders.length == 0)) {
-            this.obfuscateHeaders = List.of("Authorization");
+            this.obfuscateHeaders = List.of(org.apache.http.HttpHeaders.AUTHORIZATION);
         } else {
             this.obfuscateHeaders = Arrays.asList(obfuscateHeaders);
         }
