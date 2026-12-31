@@ -202,18 +202,18 @@ public class WireLogImpl implements WireLog {
         for (final String headerName : obfuscateHeaders) {
             final int authHeaderIndex = StringUtils.indexOfIgnoreCase(s, headerName);
             if (authHeaderIndex >= 0) {
-                return s.substring(0, authHeaderIndex) + headerName + ": xxxxxxxxxxx\"" + System.lineSeparator();
+                return s.substring(0, authHeaderIndex) + headerName + ": xxxxxxxxxxx";
             }
         }
         final int secretIndex = s.indexOf("client_secret");
         if (secretIndex >= 0) {
             // potentially cutting of the rest of the OAuth request
-            return s.substring(0, secretIndex) + "client_secret=xxxxxxxxxxx[...]" + System.lineSeparator();
+            return s.substring(0, secretIndex) + "client_secret=xxxxxxxxxxx[...]";
         }
         final int accessTokenIndex = s.indexOf("access_token");
         if (accessTokenIndex >= 0) {
             // potentially removing some additional JSON nodes
-            return s.substring(0, accessTokenIndex) + "access_token\": \"xxxxxxxxxxx\"[...]" + System.lineSeparator();
+            return s.substring(0, accessTokenIndex) + "access_token\": \"xxxxxxxxxxx\"[...]";
         }
         return s;
     }
